@@ -1,0 +1,28 @@
+{
+  "name": "endpoint-viewer",
+  "version": "1.0.0",
+  "description": "Просмотрщик веб-страницы с режимом киоска",
+  "author": "Alex",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.1"
+  },
+  "build": {
+    "appId": "com.endpoint.viewer",
+    "productName": "Endpoint Viewer",
+    "files": ["main.js", "preload.js", "toolbar.html", "icon.ico"],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "icon.ico",
+      "artifactName": "viewer.exe"
+    }
+  }
+}

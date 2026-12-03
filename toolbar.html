@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+    /* Оформление в стиле панели Google Chrome (светлая тема) */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+        display: flex; align-items: center; gap: 2px; padding: 0 8px 0 6px;
+        background: #fff; border-bottom: 1px solid #dadce0;
+        font: 14px "Segoe UI", sans-serif; user-select: none;
+    }
+    button {
+        flex: none; display: flex; align-items: center; justify-content: center;
+        width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%;
+        background: transparent; color: #474747; cursor: default;
+    }
+    button:hover:not(:disabled) { background: rgba(31, 31, 31, .08); }
+    button:active:not(:disabled) { background: rgba(31, 31, 31, .12); }
+    button:disabled { color: #b0b0b0; }
+    svg { width: 20px; height: 20px; fill: currentColor; }
+    [hidden] { display: none; }
+
+    .omnibox {
+        flex: 1; display: flex; align-items: center; height: 34px; margin-left: 4px; padding: 0 4px;
+        background: #f1f3f4; border: 2px solid transparent; border-radius: 17px;
+    }
+    .omnibox:hover { background: #e8eaed; }
+    .omnibox:focus-within { background: #fff; border-color: #0b57d0; }
+    .omnibox button { width: 26px; height: 26px; }
+    .omnibox svg { width: 18px; height: 18px; }
+    input {
+        flex: 1; min-width: 0; height: 100%; padding: 0 8px; border: none;
+        background: transparent; color: #1f1f1f; font: inherit; outline: none;
+    }
+    input::placeholder { color: #5f6368; }
+    /* режим ввода SOCKS5-прокси */
+    #proxy-label { flex: none; padding: 2px 8px; border-radius: 10px; background: #d3e3fd; color: #0b57d0; font-size: 12px; }
+    .omnibox:not(.proxy) #proxy-label { display: none; }
+    .omnibox.error { border-color: #d93025; }
+</style>
+</head>
+<body>
+    <!-- Значки — Material Icons (как в Chrome) -->
+    <button id="back" title="Назад"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+    <button id="forward" title="Вперёд"><svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></button>
+    <button id="reload" title="Обновить">
+        <svg id="icon-reload" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        <svg id="icon-stop" viewBox="0 0 24 24" hidden><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+    <button id="home" title="Домой"><svg viewBox="0 0 24 24"><path d="M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg></button>
+
+    <div class="omnibox" id="omnibox">
+        <button id="perms" title="Настройки: разрешения сайтов и прокси"><svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg></button>
+        <span id="proxy-label">SOCKS5</span>
+        <input id="url" spellcheck="false" autocomplete="off" placeholder="Введите адрес и нажмите Enter">
+    </div>
+<script>
+    const $ = (id) => document.getElementById(id);
+    const url = $('url');
+    let loading = false;
+    let current = '';   // текущий адрес страницы, чтобы вернуть его по Escape
+
+    $('back').onclick = () => nav.send('back');
+    $('forward').onclick = () => nav.send('forward');
+    $('home').onclick = () => nav.send('home');
+    $('perms').onclick = () => {
+        const r = $('perms').getBoundingClientRect();
+        nav.send('perms', { x: r.left, y: r.bottom });
+    };
+    $('reload').onclick = () => nav.send(loading ? 'stop' : 'reload');
+
+    // Адресная строка работает в двух режимах: адрес страницы и ввод SOCKS5-прокси
+    // (включается из меню настроек; Enter — сохранить, Escape или щелчок мимо — отмена).
+    const box = $('omnibox');
+    const PLACEHOLDER = url.placeholder;
+    let proxyMode = false;
+
+    function exitProxy() {
+        proxyMode = false;
+        box.classList.remove('proxy', 'error');
+        url.placeholder = PLACEHOLDER;
+        url.value = current;
+    }
+    nav.onEditProxy((proxy) => {
+        proxyMode = true;
+        box.classList.add('proxy');
+        url.placeholder = 'хост:порт, например 127.0.0.1:1080, или пусто для отключения';
+        url.value = proxy;
+        url.focus();
+    });
+
+    url.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && proxyMode) {
+            const v = url.value.trim().replace(/^socks5?:\/\//i, '');
+            const ok = /^(\[[0-9a-f:.]+\]|[^\s:\/\[\]]+):(\d{1,5})$/i.exec(v);
+            if (v && !(ok && ok[2] > 0 && ok[2] <= 65535)) { box.classList.add('error'); return; }
+            nav.send('proxy', v);
+            url.blur();
+        } else if (e.key === 'Enter') {
+            nav.send('go', url.value);
+            url.blur();
+        }
+        if (e.key === 'Escape') { url.value = current; url.blur(); }
+    });
+    url.addEventListener('input', () => box.classList.remove('error'));
+    url.addEventListener('blur', () => { if (proxyMode) exitProxy(); });
+    url.addEventListener('focus', () => url.select());
+
+    nav.onFocusAddress(() => url.focus());
+    nav.onState((s) => {
+        loading = s.loading;
+        $('back').disabled = !s.canGoBack;
+        $('forward').disabled = !s.canGoForward;
+        $('icon-reload').hidden = loading;
+        $('icon-stop').hidden = !loading;
+        $('reload').title = loading ? 'Остановить' : 'Обновить';
+        current = s.url === 'about:blank' ? '' : s.url;
+        if (document.activeElement !== url) url.value = current;
+    });
+</script>
+</body>
+</html>
