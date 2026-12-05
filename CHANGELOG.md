@@ -2,6 +2,11 @@
 
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии — [SemVer](https://semver.org/lang/ru/).
 
+## [1.0.2] — 2026-12-05
+
+### Исправлено
+- В панели задач вместо значка программы показывался стандартный значок окна. Уведомления работают по-прежнему.
+
 ## [1.0.1] — 2026-12-05
 
 ### Добавлено
@@ -35,5 +40,6 @@
 - Режим киоска (`--kiosk`), Ctrl+Shift+F — выход и возврат.
 - Панель в стиле Chrome, разрешения сайтов, SOCKS5-прокси.
 
+[1.0.2]: https://github.com/vibecoder545/endpoint-viewer/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/vibecoder545/endpoint-viewer/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/vibecoder545/endpoint-viewer/releases/tag/v1.0.0

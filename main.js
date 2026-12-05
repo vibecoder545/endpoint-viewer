@@ -6,9 +6,6 @@ const fs = require('fs');
 // до первого действия пользователя).
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
-// Идентификатор приложения для уведомлений Windows (тот же, что appId в package.json)
-app.setAppUserModelId('com.endpoint.viewer');
-
 const DEFAULT_URL = 'about:blank';
 const HOME_URL = 'https://duckduckgo.com/?k1=-1&kl=ru-ru';   // кнопка «Домой»: без рекламы, русская выдача
 const TOOLBAR_HEIGHT = 40;
