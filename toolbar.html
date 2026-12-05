@@ -40,6 +40,15 @@
     #proxy-label { flex: none; padding: 2px 8px; border-radius: 10px; background: #d3e3fd; color: #0b57d0; font-size: 12px; }
     .omnibox:not(.proxy) #proxy-label { display: none; }
     .omnibox.error { border-color: #d93025; }
+    /* значок загрузок: серый — нет загрузок, синий — идёт загрузка или файл готов;
+       кольцо прогресса (длина окружности r=11 — 69.1) только во время загрузки */
+    #dl { position: relative; }
+    #dl.blue { color: #0b57d0; }
+    #dl .ring { position: absolute; inset: 0; width: 26px; height: 26px; fill: none; transform: rotate(-90deg); }
+    #dl .ring circle { stroke: #0b57d0; stroke-width: 2; stroke-dasharray: 69.1; transition: stroke-dashoffset .3s; }
+    #dl .ring.spin { animation: spin 1s linear infinite; }
+    #dl .ring.spin circle { stroke-dasharray: 17 52.1; stroke-dashoffset: 0; }
+    @keyframes spin { to { transform: rotate(270deg); } }
 </style>
 </head>
 <body>
@@ -56,6 +65,10 @@
         <button id="perms" title="Настройки: разрешения сайтов и прокси"><svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg></button>
         <span id="proxy-label">SOCKS5</span>
         <input id="url" spellcheck="false" autocomplete="off" placeholder="Введите адрес и нажмите Enter">
+        <button id="dl" title="Загрузки">
+            <svg class="ring" id="dl-ring" viewBox="0 0 26 26" hidden><circle cx="13" cy="13" r="11"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+        </button>
     </div>
 <script>
     const $ = (id) => document.getElementById(id);
@@ -109,13 +122,26 @@
     url.addEventListener('blur', () => { if (proxyMode) exitProxy(); });
     url.addEventListener('focus', () => url.select());
 
+    // Загрузки, как в Chrome: серая стрелка — нет загрузок; синяя с кольцом — идёт загрузка
+    // (кольцо крутится, если размер неизвестен), щелчок предлагает отменить; синяя без кольца —
+    // файл скачан, щелчок открывает его папку и делает стрелку серой.
+    $('dl').onclick = () => nav.send('downloads');
+    nav.onDownloads(({ active, progress, done }) => {
+        const ring = $('dl-ring');
+        ring.toggleAttribute('hidden', !active);   // у SVG нет свойства .hidden — только атрибут
+        ring.classList.toggle('spin', progress < 0);
+        ring.firstElementChild.style.strokeDashoffset = progress < 0 ? '' : 69.1 * (1 - progress);
+        $('dl').classList.toggle('blue', active || done);
+        $('dl').title = active ? 'Идёт загрузка — щёлкните, чтобы отменить' : done ? 'Показать в папке' : 'Загрузки';
+    });
+
     nav.onFocusAddress(() => url.focus());
     nav.onState((s) => {
         loading = s.loading;
         $('back').disabled = !s.canGoBack;
         $('forward').disabled = !s.canGoForward;
-        $('icon-reload').hidden = loading;
-        $('icon-stop').hidden = !loading;
+        $('icon-reload').toggleAttribute('hidden', loading);
+        $('icon-stop').toggleAttribute('hidden', !loading);
         $('reload').title = loading ? 'Остановить' : 'Обновить';
         current = s.url === 'about:blank' ? '' : s.url;
         if (document.activeElement !== url) url.value = current;

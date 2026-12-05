@@ -1,7 +1,7 @@
 {
   "name": "endpoint-viewer",
-  "version": "1.0.0",
-  "description": "Просмотрщик веб-страницы с режимом киоска",
+  "version": "1.0.1",
+  "description": "Просмотрщик веб-страниц с защитой от захвата экрана",
   "author": "Alex",
   "main": "main.js",
   "scripts": {
@@ -15,7 +15,12 @@
   "build": {
     "appId": "com.endpoint.viewer",
     "productName": "Endpoint Viewer",
-    "files": ["main.js", "preload.js", "toolbar.html", "icon.ico"],
+    "files": [
+      "main.js",
+      "preload.js",
+      "toolbar.html",
+      "icon.ico"
+    ],
     "directories": {
       "output": "dist"
     },
