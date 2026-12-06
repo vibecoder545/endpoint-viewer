@@ -1,6 +1,6 @@
 # Endpoint Viewer
 
-Просмотрщик веб-страниц на Electron 45 для Windows 10+ x64 с защитой окна от захвата экрана.
+Просмотрщик веб-страниц с защитой от захвата экрана.
 
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2B%20x64-0078D6?logo=windows&logoColor=white)
