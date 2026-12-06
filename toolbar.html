@@ -100,7 +100,7 @@
     nav.onEditProxy((proxy) => {
         proxyMode = true;
         box.classList.add('proxy');
-        url.placeholder = 'хост:порт, например 127.0.0.1:1080, или пусто для отключения';
+        url.placeholder = 'хост:порт, например 127.0.0.1:1080, пусто — системный прокси';
         url.value = proxy;
         url.focus();
     });

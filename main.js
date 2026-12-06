@@ -17,9 +17,14 @@ const TOOLBAR_HEIGHT = 40;
 const startFullScreen = process.argv.includes('--fullscreen');
 const urlArg = (argv) => argv.filter(a => a && !a.startsWith('-'))[app.isPackaged ? 1 : 2];
 
+// Порт отладки Chromium позволяет снять страницу мимо окна, в обход защиты от захвата.
+// В собранном exe с такими ключами не запускаемся (и адрес первому окну не передаём).
+// Ключи Node (--inspect) и ELECTRON_RUN_AS_NODE отключены предохранителями (electronFuses в package.json).
+const debugSwitch = app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe'].some(s => app.commandLine.hasSwitch(s));
+
 // Один экземпляр: два процесса на одном профиле Chromium портят кэш и куки.
 // Повторный запуск передаёт адрес первому окну и завершается.
-const primary = app.requestSingleInstanceLock();
+const primary = !debugSwitch && app.requestSingleInstanceLock();
 if (!primary) app.quit();
 
 function normalizeUrl(input) {
@@ -179,8 +184,10 @@ app.whenReady().then(async () => {
 
     // Новые окна не открываем: ссылка открывается здесь же. Пустое окно (window.open() без
     // адреса) пропускаем, иначе текущая страница заменилась бы на about:blank.
+    // loadURL — переход от имени программы, без ограничений страницы: служебные и локальные схемы
+    // не пропускаем (javascript: из чужого iframe мог бы выполниться на основной странице).
     wc.setWindowOpenHandler(({ url }) => {
-        if (url && url !== 'about:blank' && !url.startsWith('file:')) open(url);
+        if (url && !/^(about|javascript|file|view-source|data|chrome|devtools):/i.test(url)) open(url);
         return { action: 'deny' };
     });
 

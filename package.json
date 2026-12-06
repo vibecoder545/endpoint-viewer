@@ -1,12 +1,13 @@
 {
   "name": "endpoint-viewer",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Просмотрщик веб-страниц с защитой от захвата экрана",
-  "author": "Alex",
+  "author": "Vibe Coder",
+  "license": "MIT",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win portable"
+    "build": "electron-builder --win"
   },
   "devDependencies": {
     "electron": "^45.6.0",
@@ -15,19 +16,29 @@
   "build": {
     "appId": "com.endpoint.viewer",
     "productName": "Endpoint Viewer",
+    "executableName": "viewer",
+    "extraMetadata": {
+      "description": "Endpoint Viewer"
+    },
     "files": [
       "main.js",
       "preload.js",
       "toolbar.html",
       "icon.ico"
     ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
     "directories": {
       "output": "dist"
     },
     "win": {
-      "target": "portable",
+      "target": ["portable", "zip"],
       "icon": "icon.ico",
-      "artifactName": "viewer.exe"
+      "artifactName": "viewer.${ext}"
     }
   }
 }
